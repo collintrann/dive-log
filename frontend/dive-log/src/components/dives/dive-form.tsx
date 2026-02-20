@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { addDive } from "@/lib/dive-store"
 import { toast } from "sonner"
+import { useUnits } from "@/lib/units-context"
 import {
   Form,
   FormControl,
@@ -36,12 +37,12 @@ const diveSchema = z.object({
   diveSite: z.string().min(1, "Dive site is required"),
   location: z.string().min(1, "Location is required"),
   diveType: z.enum(["recreational", "deep", "drift", "night", "wreck", "cave", "shore"]),
-  maxDepth: z.coerce.number().min(1, "Min 1m").max(332, "Max 332m"),
+  maxDepth: z.coerce.number().min(1, "Required").max(5000, "Invalid depth"),
   duration: z.coerce.number().min(1, "Min 1 min").max(600, "Max 600 min"),
-  waterTemp: z.coerce.number().min(-2, "Min -2C").max(40, "Max 40C"),
+  waterTemp: z.coerce.number().min(-148, "Invalid temp").max(212, "Invalid temp"),
   startPsi: z.coerce.number().min(0, "Min 0 PSI").max(4500, "Max 4500 PSI"),
   endPsi: z.coerce.number().min(0, "Min 0 PSI").max(4500, "Max 4500 PSI"),
-  visibility: z.coerce.number().min(0, "Min 0m").max(100, "Max 100m"),
+  visibility: z.enum(["poor", "fair", "good", "excellent"]),
   current: z.enum(["none", "light", "moderate", "strong"]),
   notes: z.string(),
   rating: z.number().min(0).max(5),
@@ -53,6 +54,7 @@ type DiveFormValues = z.infer<typeof diveSchema>
 
 export function DiveForm() {
   const router = useRouter()
+  const { depthUnit, tempUnit, toMeters, toCelsius, units } = useUnits()
   const form = useForm<DiveFormValues>({
     resolver: zodResolver(diveSchema),
     defaultValues: {
@@ -62,10 +64,10 @@ export function DiveForm() {
       diveType: "recreational",
       maxDepth: 0,
       duration: 0,
-      waterTemp: 25,
+      waterTemp: units === "imperial" ? 77 : 25,
       startPsi: 3000,
       endPsi: 500,
-      visibility: 15,
+      visibility: "good",
       current: "none",
       notes: "",
       rating: 0,
@@ -77,6 +79,8 @@ export function DiveForm() {
   function onSubmit(values: DiveFormValues) {
     const dive = {
       ...values,
+      maxDepth: toMeters(values.maxDepth),
+      waterTemp: toCelsius(values.waterTemp),
       id: `d${Date.now()}`,
       createdAt: new Date().toISOString(),
     }
@@ -177,7 +181,7 @@ export function DiveForm() {
               name="maxDepth"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Max Depth (m)</FormLabel>
+                  <FormLabel>Max Depth ({depthUnit})</FormLabel>
                   <FormControl>
                     <Input type="number" step="0.1" {...field} />
                   </FormControl>
@@ -203,7 +207,7 @@ export function DiveForm() {
               name="waterTemp"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Water Temp (&deg;C)</FormLabel>
+                  <FormLabel>Water Temp ({tempUnit})</FormLabel>
                   <FormControl>
                     <Input type="number" step="0.1" {...field} />
                   </FormControl>
@@ -216,10 +220,20 @@ export function DiveForm() {
               name="visibility"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Visibility (m)</FormLabel>
-                  <FormControl>
-                    <Input type="number" {...field} />
-                  </FormControl>
+                  <FormLabel>Visibility</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select visibility" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="poor">Poor</SelectItem>
+                      <SelectItem value="fair">Fair</SelectItem>
+                      <SelectItem value="good">Good</SelectItem>
+                      <SelectItem value="excellent">Excellent</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}

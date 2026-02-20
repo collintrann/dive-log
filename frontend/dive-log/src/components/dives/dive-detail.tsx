@@ -36,6 +36,7 @@ import { deleteDive } from "@/lib/dive-store"
 import { format, parseISO } from "date-fns"
 import { toast } from "sonner"
 import { NitrogenInfo } from "@/components/dives/nitrogen-info"
+import { useUnits } from "@/lib/units-context"
 
 interface DiveDetailProps {
   dive: Dive
@@ -58,8 +59,16 @@ const currentLabels: Record<string, string> = {
   strong: "Strong",
 }
 
+const visibilityLabels: Record<string, string> = {
+  poor: "Poor",
+  fair: "Fair",
+  good: "Good",
+  excellent: "Excellent",
+}
+
 export function DiveDetail({ dive }: DiveDetailProps) {
   const router = useRouter()
+  const { fmtDepth, fmtTemp } = useUnits()
 
   function handleDelete() {
     deleteDive(dive.id)
@@ -130,10 +139,10 @@ export function DiveDetail({ dive }: DiveDetailProps) {
 
       {/* Stats Grid */}
       <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
-        <StatCard icon={ArrowDown} label="Max Depth" value={`${dive.maxDepth}m`} />
+        <StatCard icon={ArrowDown} label="Max Depth" value={fmtDepth(dive.maxDepth)} />
         <StatCard icon={Clock} label="Duration" value={`${dive.duration} min`} />
-        <StatCard icon={Thermometer} label="Water Temp" value={`${dive.waterTemp}\u00B0C`} />
-        <StatCard icon={Eye} label="Visibility" value={`${dive.visibility}m`} />
+        <StatCard icon={Thermometer} label="Water Temp" value={fmtTemp(dive.waterTemp)} />
+        <StatCard icon={Eye} label="Visibility" value={visibilityLabels[dive.visibility]} />
         <StatCard icon={Wind} label="Current" value={currentLabels[dive.current]} />
         <StatCard icon={Waves} label="Air Used" value={airConsumed > 0 ? `${airConsumed} PSI` : "--"} />
       </div>

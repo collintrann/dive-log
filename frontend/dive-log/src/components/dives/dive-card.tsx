@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { ArrowDown, Clock, Thermometer, MapPin, Star, Users } from "lucide-react"
 import type { Dive } from "@/lib/types"
 import { format, parseISO } from "date-fns"
+import { useUnits } from "@/lib/units-context"
 
 interface DiveCardProps {
   dive: Dive
@@ -39,6 +40,8 @@ function RatingStars({ rating }: { rating: number }) {
 }
 
 export function DiveCard({ dive }: DiveCardProps) {
+  const { fmtDepth, fmtTemp } = useUnits()
+
   return (
     <Link href={`/dives/${dive.id}`}>
       <Card className="transition-all hover:shadow-md hover:border-primary/20">
@@ -60,7 +63,7 @@ export function DiveCard({ dive }: DiveCardProps) {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" className="gap-1 font-normal">
                   <ArrowDown className="size-3" />
-                  {dive.maxDepth}m
+                  {fmtDepth(dive.maxDepth)}
                 </Badge>
                 <Badge variant="secondary" className="gap-1 font-normal">
                   <Clock className="size-3" />
@@ -68,7 +71,7 @@ export function DiveCard({ dive }: DiveCardProps) {
                 </Badge>
                 <Badge variant="secondary" className="gap-1 font-normal">
                   <Thermometer className="size-3" />
-                  {dive.waterTemp}&deg;C
+                  {fmtTemp(dive.waterTemp)}
                 </Badge>
                 {dive.buddies.length > 0 && (
                   <Badge variant="secondary" className="gap-1 font-normal">

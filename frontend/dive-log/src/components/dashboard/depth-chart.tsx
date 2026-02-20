@@ -12,17 +12,20 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import type { Dive } from "@/lib/types"
 import { format, parseISO } from "date-fns"
+import { useUnits } from "@/lib/units-context"
 
 interface DepthChartProps {
   dives: Dive[]
 }
 
 export function DepthChart({ dives }: DepthChartProps) {
+  const { displayDepth, depthUnit } = useUnits()
+
   const chartData = [...dives]
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     .map((d) => ({
       date: format(parseISO(d.date), "MMM d"),
-      depth: d.maxDepth,
+      depth: displayDepth(d.maxDepth),
       site: d.diveSite,
     }))
 
@@ -30,7 +33,7 @@ export function DepthChart({ dives }: DepthChartProps) {
     <Card>
       <CardHeader>
         <CardTitle>Dive Depth Profile</CardTitle>
-        <CardDescription>Max depth (meters) across your recent dives</CardDescription>
+        <CardDescription>Max depth ({depthUnit}) across your recent dives</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="h-[300px]">
@@ -55,7 +58,7 @@ export function DepthChart({ dives }: DepthChartProps) {
                 className="text-xs fill-muted-foreground"
                 tick={{ fontSize: 12 }}
                 label={{
-                  value: "Depth (m)",
+                  value: `Depth (${depthUnit})`,
                   angle: -90,
                   position: "insideLeft",
                   className: "fill-muted-foreground",
@@ -69,7 +72,7 @@ export function DepthChart({ dives }: DepthChartProps) {
                   backgroundColor: "oklch(0.995 0.003 220)",
                   color: "oklch(0.20 0.04 250)",
                 }}
-                formatter={(value: number) => [`${value}m`, "Max Depth"]}
+                formatter={(value: number) => [`${value}${depthUnit}`, "Max Depth"]}
               />
               <Area
                 type="monotone"

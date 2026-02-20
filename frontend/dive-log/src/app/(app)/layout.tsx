@@ -1,8 +1,10 @@
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
+import { UnitsProvider } from "@/lib/units-context"
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
     return (
+        <UnitsProvider>
         <SidebarProvider>
             <AppSidebar />
             <SidebarInset>
@@ -14,5 +16,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </div>
             </SidebarInset>
         </SidebarProvider>
+        </UnitsProvider>
     )
 }

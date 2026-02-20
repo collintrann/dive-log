@@ -3,7 +3,7 @@ import { mockDives, mockUsers, currentUser } from "./mock-data"
 import type { DiveUser } from "./types"
 
 const DIVES_KEY = "divelog_dives"
-const SEEDED_KEY = "divelog_seeded"
+const SEEDED_KEY = "divelog_seeded_v2"
 
 function seed() {
   if (typeof window === "undefined") return

@@ -9,6 +9,8 @@ export type DiveType =
 
 export type CurrentStrength = "none" | "light" | "moderate" | "strong"
 
+export type Visibility = "poor" | "fair" | "good" | "excellent"
+
 export interface Dive {
   id: string
   date: string
@@ -20,7 +22,7 @@ export interface Dive {
   waterTemp: number      // celsius
   startPsi: number       // PSI
   endPsi: number         // PSI
-  visibility: number     // meters
+  visibility: Visibility
   current: CurrentStrength
   notes: string
   rating: number         // 1-5

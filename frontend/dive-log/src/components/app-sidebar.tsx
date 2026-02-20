@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
 import {
     Sidebar,
     SidebarContent,
@@ -14,7 +14,7 @@ import {
     SidebarMenuItem,
     SidebarMenuButton,
 } from "@/components/ui/sidebar"
-import { LayoutDashboard, List, PlusCircle, Calculator, Waves, LogOut } from "lucide-react"
+import { LayoutDashboard, List, PlusCircle, Calculator, Waves, LogOut, Settings } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 
@@ -23,11 +23,11 @@ const navItems = [
     { title: "my dives", href: "/dives", icon: List },
     { title: "log a dive", href: "/dives/new", icon: PlusCircle },
     { title: "dive planner", href: "/planner", icon: Calculator },
+    { title: "settings", href: "/settings", icon: Settings },
 ]
 
 export function AppSidebar() {
     const router = useRouter()
-    const pathname = usePathname()
 
     const handleLogout = async () => {
         const supabase = createClient()
@@ -59,14 +59,7 @@ export function AppSidebar() {
                         <SidebarMenu>
                             {navItems.map((item) => (
                                 <SidebarMenuItem key={item.href}>
-                                    <SidebarMenuButton
-                                        asChild
-                                        isActive={
-                                            item.href === "/dashboard"
-                                                ? pathname === "/dashboard"
-                                                : pathname.startsWith(item.href)
-                                        }
-                                    >
+                                    <SidebarMenuButton asChild>
                                         <Link href={item.href}>
                                             <item.icon className="h-4 w-4" />
                                             <span>{item.title}</span>

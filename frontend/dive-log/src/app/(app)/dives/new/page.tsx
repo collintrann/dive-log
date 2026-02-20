@@ -1,6 +1,11 @@
 "use client"
 
-import { DiveForm } from "@/components/dives/dive-form"
+import dynamic from "next/dynamic"
+
+const DiveForm = dynamic(() => import("@/components/dives/dive-form").then(m => m.DiveForm), {
+  ssr: false,
+  loading: () => <div className="text-muted-foreground text-sm p-4">Loading form...</div>,
+})
 
 export default function NewDivePage() {
   return (

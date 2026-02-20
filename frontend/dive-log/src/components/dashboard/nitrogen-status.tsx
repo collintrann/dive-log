@@ -14,6 +14,7 @@ import {
   TABLE_DEPTHS,
   getANDL,
 } from "@/lib/naui-tables"
+import { useUnits } from "@/lib/units-context"
 
 interface NitrogenStatusProps {
   dives: Dive[]
@@ -51,6 +52,7 @@ function statusLabel(group: PressureGroup | null): string {
 }
 
 export function NitrogenStatus({ dives }: NitrogenStatusProps) {
+  const { fmtDepth } = useUnits()
   const [now, setNow] = useState(new Date())
 
   useEffect(() => {
@@ -155,7 +157,7 @@ export function NitrogenStatus({ dives }: NitrogenStatusProps) {
                   variant="outline"
                   className="gap-1.5 px-2.5 py-1 text-xs font-normal"
                 >
-                  <span className="font-semibold">{l.depth}m</span>
+                  <span className="font-semibold">{fmtDepth(l.depth)}</span>
                   <span className="text-muted-foreground">{l.andl} min</span>
                 </Badge>
               ))}

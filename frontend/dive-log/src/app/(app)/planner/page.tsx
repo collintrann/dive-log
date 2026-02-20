@@ -34,7 +34,7 @@ import {
   type PressureGroup,
 } from "@/lib/naui-tables"
 import { getDives } from "@/lib/dive-store"
-import type { Dive } from "@/lib/types"
+import { useUnits } from "@/lib/units-context"
 
 function groupIndex(g: PressureGroup): number {
   return g.charCodeAt(0) - "A".charCodeAt(0)
@@ -59,21 +59,21 @@ function groupBg(group: PressureGroup | null): string {
 }
 
 export default function PlannerPage() {
+  const { depthUnit, toMeters, fmtDepth, units } = useUnits()
+
   const [mode, setMode] = useState<"single" | "repetitive">("single")
 
-  const [depth, setDepth] = useState(18)
+  const [depth, setDepth] = useState(() => units === "imperial" ? 60 : 18)
   const [bottomTime, setBottomTime] = useState(30)
 
   const [startGroup, setStartGroup] = useState<PressureGroup>("D")
   const [surfaceInterval, setSurfaceInterval] = useState(60)
-  const [repDepth, setRepDepth] = useState(18)
+  const [repDepth, setRepDepth] = useState(() => units === "imperial" ? 60 : 18)
 
-  const [dives, setDives] = useState<Dive[]>([])
   const [autoDetected, setAutoDetected] = useState(false)
 
   useEffect(() => {
     const loaded = getDives()
-    setDives(loaded)
     if (loaded.length > 0) {
       const sorted = [...loaded].sort(
         (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
@@ -90,24 +90,28 @@ export default function PlannerPage() {
     }
   }, [])
 
+  // Depth state is in display units; convert to metres for NAUI lookups
+  const depthM = toMeters(depth)
+  const repDepthM = toMeters(repDepth)
+
   const singleResult = useMemo(() => {
-    const group = getPressureGroup(depth, bottomTime)
-    const ndl = getNDL(depth)
+    const group = getPressureGroup(depthM, bottomTime)
+    const ndl = getNDL(depthM)
     return { group, ndl }
-  }, [depth, bottomTime])
+  }, [depthM, bottomTime])
 
   const repResult = useMemo(() => {
     const newGroup = getGroupAfterSI(startGroup, surfaceInterval)
-    const plan = planRepetitiveDive(newGroup, repDepth)
+    const plan = planRepetitiveDive(newGroup, repDepthM)
     return { newGroup, ...plan }
-  }, [startGroup, surfaceInterval, repDepth])
+  }, [startGroup, surfaceInterval, repDepthM])
 
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-balance">Dive Planner</h1>
         <p className="text-muted-foreground">
-          Plan your dives using NAUI recreational dive tables. All depths in metres.
+          Plan your dives using NAUI recreational dive tables.
         </p>
       </div>
 
@@ -144,16 +148,15 @@ export default function PlannerPage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="single-depth">Max Depth (metres)</Label>
+                <Label htmlFor="single-depth">Max Depth ({depthUnit})</Label>
                 <Input
                   id="single-depth"
                   type="number"
                   min={1}
-                  max={40}
                   value={depth}
                   onChange={(e) => setDepth(Number(e.target.value))}
                 />
-                <p className="text-xs text-muted-foreground">NAUI table range: 12-40m</p>
+                <p className="text-xs text-muted-foreground">NAUI table range: {fmtDepth(12)}–{fmtDepth(40)}</p>
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="single-bt">Bottom Time (minutes)</Label>
@@ -189,7 +192,7 @@ export default function PlannerPage() {
                     <span className="text-muted-foreground flex items-center gap-1.5">
                       <ArrowDown className="size-3.5" /> Depth
                     </span>
-                    <span className="font-medium">{depth}m</span>
+                    <span className="font-medium">{depth}{depthUnit}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground flex items-center gap-1.5">
@@ -231,7 +234,7 @@ export default function PlannerPage() {
               {!singleResult.group && (
                 <div className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
                   <Info className="size-4 mt-0.5 shrink-0" />
-                  <span>Depth exceeds the NAUI recreational dive table range (12-40m).</span>
+                  <span>Depth exceeds the NAUI recreational dive table range ({fmtDepth(12)}–{fmtDepth(40)}).</span>
                 </div>
               )}
 
@@ -246,12 +249,12 @@ export default function PlannerPage() {
                       <div
                         key={d}
                         className={`flex flex-col items-center rounded-lg border p-2 text-center transition-colors ${
-                          d === (TABLE_DEPTHS.find((td) => depth <= td) ?? 0)
+                          d === (TABLE_DEPTHS.find((td) => depthM <= td) ?? 0)
                             ? "border-primary bg-primary/5"
                             : ""
                         }`}
                       >
-                        <span className="text-xs font-semibold">{d}m</span>
+                        <span className="text-xs font-semibold">{fmtDepth(d)}</span>
                         <span className="text-xs text-muted-foreground">{ndl} min</span>
                       </div>
                     )
@@ -309,12 +312,11 @@ export default function PlannerPage() {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor="rep-depth">Planned Depth (metres)</Label>
+                <Label htmlFor="rep-depth">Planned Depth ({depthUnit})</Label>
                 <Input
                   id="rep-depth"
                   type="number"
                   min={1}
-                  max={40}
                   value={repDepth}
                   onChange={(e) => setRepDepth(Number(e.target.value))}
                 />
@@ -378,7 +380,7 @@ export default function PlannerPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">No-Deco Limit (NDL) at {repDepth}m</span>
+                  <span className="text-muted-foreground">No-Deco Limit (NDL) at {repDepth}{depthUnit}</span>
                   <span className="font-medium">
                     {repResult.ndl !== null ? `${repResult.ndl} min` : "N/A"}
                   </span>
@@ -405,7 +407,7 @@ export default function PlannerPage() {
                 <div className="flex items-start gap-2 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700">
                   <CheckCircle2 className="size-4 mt-0.5 shrink-0" />
                   <span>
-                    You can dive to {repDepth}m for up to <strong>{repResult.andl} min</strong> within no-decompression limits.
+                    You can dive to {repDepth}{depthUnit} for up to <strong>{repResult.andl} min</strong> within no-decompression limits.
                   </span>
                 </div>
               )}
